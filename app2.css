@@ -1,0 +1,5 @@
+.dem{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:14px 16px;border-top:1px solid var(--line)}.dem:first-child{border-top:0}
+.dem .okb{width:30px;height:30px;border-radius:8px;border:2px solid #3A4842;background:none;cursor:pointer;display:grid;place-items:center;color:transparent}.dem .okb.on{background:var(--g);border-color:var(--g);color:#06120B}.dem .okb:hover{border-color:var(--g)}
+.dem .ms{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin:8px 0;font-size:13.5px;color:var(--mu);white-space:pre-wrap;overflow-wrap:anywhere}
+.mbar{height:8px;background:var(--s3);border-radius:99px;overflow:hidden;margin:7px 0 5px}.mbar i{display:block;height:100%;background:var(--g)}.mbar i.a{background:var(--amb)}.mbar i.r{background:var(--red)}
+.tbl td .neg,.tbl td b{white-space:nowrap}.tbl .who b{white-space:normal}
