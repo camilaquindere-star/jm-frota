@@ -1,0 +1,26 @@
+name: Rotina diária JM Frota
+
+on:
+  schedule:
+    - cron: '40 10 * * *'   # todo dia às 07:40 de Brasília (10:40 UTC)
+  workflow_dispatch: {}      # botão "Run workflow" para rodar na hora
+
+jobs:
+  diario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Rastreador, km e resumo no WhatsApp
+        run: node scripts/diario.mjs
+        env:
+          SUPABASE_URL: https://acrtagftseeppiuvbqsb.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          RASTRO_USER: ${{ secrets.RASTRO_USER }}
+          RASTRO_PASS: ${{ secrets.RASTRO_PASS }}
+          CALLMEBOT_KEY: ${{ secrets.CALLMEBOT_KEY }}
+          WHATS_PHONE: ${{ secrets.WHATS_PHONE }}
+          PAINEL_URL: https://camilaquindere-star.github.io/jm-frota/
