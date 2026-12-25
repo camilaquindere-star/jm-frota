@@ -158,9 +158,12 @@ async function main() {
   const msg = L.join('\n');
   console.log(msg);
 
-  if (E.CALLMEBOT_KEY && E.WHATS_PHONE) {
-    const u = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(E.WHATS_PHONE)}&text=${encodeURIComponent(msg)}&apikey=${encodeURIComponent(E.CALLMEBOT_KEY)}`;
-    const r = await fetch(u); console.log('WhatsApp:', r.status, (await r.text()).slice(0, 200));
-  } else console.log('WhatsApp não configurado (CALLMEBOT_KEY / WHATS_PHONE).');
+  const destinos = [[E.WHATS_PHONE, E.CALLMEBOT_KEY], [E.FILIPE_PHONE, E.FILIPE_CALLMEBOT_KEY]].filter(([f, k]) => f && k);
+  if (!destinos.length) console.log('WhatsApp não configurado (CALLMEBOT_KEY / WHATS_PHONE).');
+  for (const [fone, chave] of destinos) {
+    const u = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(fone)}&text=${encodeURIComponent(msg)}&apikey=${encodeURIComponent(chave)}`;
+    try { const r = await fetch(u); console.log('WhatsApp', fone.slice(-4), r.status, (await r.text()).slice(0, 160)); } catch (e) { console.log('WhatsApp falhou', fone.slice(-4), String(e)); }
+    await new Promise(r => setTimeout(r, 3000));
+  }
 }
 main().catch(e => { console.error(e); process.exit(1); });
