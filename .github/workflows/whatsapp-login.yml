@@ -19,4 +19,4 @@ jobs:
           SUPABASE_URL: https://acrtagftseeppiuvbqsb.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           WA_NUMERO: ${{ secrets.WA_NUMERO }}
-          WHATS_PHONE: ${{ secrets.WHATS_PHONE }}
+          FILIPE_PHONE: ${{ secrets.FILIPE_PHONE }}
