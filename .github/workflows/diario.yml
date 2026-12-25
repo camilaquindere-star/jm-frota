@@ -23,4 +23,6 @@ jobs:
           RASTRO_PASS: ${{ secrets.RASTRO_PASS }}
           CALLMEBOT_KEY: ${{ secrets.CALLMEBOT_KEY }}
           WHATS_PHONE: ${{ secrets.WHATS_PHONE }}
+          FILIPE_PHONE: ${{ secrets.FILIPE_PHONE }}
+          FILIPE_CALLMEBOT_KEY: ${{ secrets.FILIPE_CALLMEBOT_KEY }}
           PAINEL_URL: https://camilaquindere-star.github.io/jm-frota/
