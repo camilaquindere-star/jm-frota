@@ -1,7 +1,8 @@
 // JM Frota — rotina diária (GitHub Actions)
 // 1) lê o rastreador TI5/Rastrosystem e atualiza km e posição no painel
 // 2) calcula pagamentos do dia, atrasos, troca de óleo e revisão
-// 3) manda o resumo no WhatsApp (CallMeBot)
+// 3) manda o resumo no WhatsApp para Camila e Filipe, e lembretes para os locatários
+import { conectar, digitos } from './wa.mjs';
 const E = process.env;
 const SUPA = E.SUPABASE_URL, KEY = E.SUPABASE_SERVICE_KEY;
 const RASTRO = 'https://ti5rastreamento.rastrosystem.com.br/api/v3';
@@ -118,16 +119,25 @@ async function main() {
   }
 
   // ---------- 2) demandas ----------
-  const hojePg = [], atras = [], manut = [], semKm = [];
+  const hojePg = [], atras = [], manut = [], semKm = [], avisos = [];
+  const pix = cfg.pix ? `\nPIX: ${cfg.pix}${cfg.pixNome ? ' (' + cfg.pixNome + ')' : ''}` : '';
   for (const c of ativos) {
     const v = veiculos.find(x => x.placa === c.placa) || {};
     const p = c.pagos || {};
+    const tel = digitos(c.telefone).length >= 10 ? c.telefone : '';
+    const nome = primeiro(c.locatario), veic = v.tipo === 'Carro' ? 'carro' : 'moto';
     for (const d of vencimentos(c)) {
       if (p[d] || d < CORTE) continue;
       const dd = diff(d);
       const f = faseDe(c, d); const base = (c.baseV || {})[d] != null ? Number(c.baseV[d]) : Number(f.semanal || 0);
-      if (dd === 0) hojePg.push(`• ${primeiro(c.locatario)} (${c.placa}): ${money(base - Number(f.descPont || 0))}${f.descPont ? ` (cheio ${money(base)})` : ''}`);
-      else if (dd < 0) { const val = base * (1 + Number(cfg.multaPct) / 100) + base * (Number(cfg.jurosMesPct) / 100 / 30) * (-dd); atras.push(`• ${primeiro(c.locatario)} (${c.placa}): venc. ${br(d)}, ${-dd} dia(s), ${money(val)}`); }
+      if (dd === 0) {
+        hojePg.push(`• ${primeiro(c.locatario)} (${c.placa}): ${money(base - Number(f.descPont || 0))}${f.descPont ? ` (cheio ${money(base)})` : ''}`);
+        if (tel) avisos.push({ tipo: 'pagamento', placa: c.placa, fone: tel, texto: `Olá, ${nome}! Aqui é da JM Frota e Locações.\n\nLembrete: hoje (${br(d)}) vence o aluguel da ${veic} ${c.placa}.\nValor: ${money(base - Number(f.descPont || 0))}${f.descPont ? ` pagando hoje (após hoje: ${money(base)} + multa e juros)` : ''}.${pix}\n\nDepois do pagamento, mande o comprovante por aqui. Se já pagou, desconsidere.` });
+      } else if (dd < 0) {
+        const val = base * (1 + Number(cfg.multaPct) / 100) + base * (Number(cfg.jurosMesPct) / 100 / 30) * (-dd);
+        atras.push(`• ${primeiro(c.locatario)} (${c.placa}): venc. ${br(d)}, ${-dd} dia(s), ${money(val)}`);
+        if (tel && (dd === -1 || dd === -3)) avisos.push({ tipo: 'atraso', placa: c.placa, fone: tel, texto: `Olá, ${nome}. Aqui é da JM Frota e Locações.\n\nNão identificamos o pagamento do aluguel da ${veic} ${c.placa} que venceu em ${br(d)}.\nValor atualizado hoje: ${money(val)} (com multa e juros do contrato).${pix}\n\nSe já pagou, mande o comprovante por aqui que regularizamos.` });
+      }
     }
     const km = num(v.kmAtual);
     if (!km || v.kmConferir) { semKm.push(c.placa); continue; }
@@ -140,6 +150,15 @@ async function main() {
       else if (r >= 1800) manut.push(`• ${primeiro(c.locatario)} (${c.placa}): óleo, último aviso (${r} km)`);
       else if (r >= 1500) manut.push(`• ${primeiro(c.locatario)} (${c.placa}): óleo, lembrete (${r} km)`);
       else if (r >= i.oleo) manut.push(`• ${primeiro(c.locatario)} (${c.placa}): trocar óleo (${r} km)`);
+      const ultimo = diff(v.avisoOleoData);
+      if (tel && r >= i.oleo && (r >= 1800 || ultimo == null || ultimo <= -3)) {
+        const txt = r >= i.lim
+          ? `${nome}, aqui é da JM Frota e Locações. ⚠️ A ${veic} ${c.placa} passou do limite da troca de óleo: ${r} km desde a última troca (limite do contrato: ${i.lim} km). A troca precisa ser feita HOJE. Depois, mande a foto da nota e do hodômetro por aqui.`
+          : r >= 1800
+            ? `${nome}, aqui é da JM Frota e Locações. Último aviso: a ${veic} ${c.placa} está com ${r} km desde a última troca de óleo. O limite é ${i.lim} km, faça a troca nos próximos dias e mande a foto da nota e do hodômetro.`
+            : `Olá, ${nome}! Aqui é da JM Frota e Locações. A ${veic} ${c.placa} chegou a ${r} km desde a última troca de óleo. Programe a troca nos próximos dias (nunca passar de ${i.lim} km) e mande a foto da nota e do hodômetro por aqui.`;
+        avisos.push({ tipo: 'óleo', placa: c.placa, fone: tel, texto: txt, depois: async () => { v.avisoOleoData = hoje; await gravar('veiculos', v.placa, semId(v)); } });
+      }
     }
     const ur = v.revKm != null ? Number(v.revKm) : marco(i.rev); const rr = km - ur;
     if (rr >= i.rev - 500) manut.push(`• ${primeiro(c.locatario)} (${c.placa}): revisão ${rr >= i.rev ? 'VENCIDA' : 'chegando'} (${rr} km desde a última)`);
@@ -156,14 +175,26 @@ async function main() {
   if (L.length === 1) L.push('Nenhuma demanda hoje.');
   if (PAINEL) L.push('', PAINEL);
   const msg = L.join('\n');
-  console.log(msg);
+  // o repositório é público: não imprimir nomes, placas nem valores no log
+  console.log(`Resumo pronto: ${hojePg.length} pagamento(s) hoje, ${atras.length} atrasado(s), ${manut.length} manutenção(ões), ${avisos.length} aviso(s) para locatários.`);
 
-  const destinos = [[E.WHATS_PHONE, E.CALLMEBOT_KEY], [E.FILIPE_PHONE, E.FILIPE_CALLMEBOT_KEY]].filter(([f, k]) => f && k);
-  if (!destinos.length) console.log('WhatsApp não configurado (CALLMEBOT_KEY / WHATS_PHONE).');
-  for (const [fone, chave] of destinos) {
-    const u = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(fone)}&text=${encodeURIComponent(msg)}&apikey=${encodeURIComponent(chave)}`;
-    try { const r = await fetch(u); console.log('WhatsApp', fone.slice(-4), r.status, (await r.text()).slice(0, 160)); } catch (e) { console.log('WhatsApp falhou', fone.slice(-4), String(e)); }
-    await new Promise(r => setTimeout(r, 3000));
+  // ---------- 4) WhatsApp ----------
+  let wa = null;
+  try { wa = await conectar(); } catch (e) { console.log('WhatsApp:', e.message || e); }
+  if (!wa) return;
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const fim4 = s => digitos(s).slice(-4);
+  for (const fone of [E.WHATS_PHONE, E.FILIPE_PHONE].filter(Boolean)) {
+    const r = await wa.enviar(fone, msg); console.log('Resumo para …' + fim4(fone) + ':', r.ok ? 'enviado' : r.erro);
+    await espera(4000 + Math.random() * 3000);
   }
+  if (cfg.avisarLocatarios !== false) {
+    for (const a of avisos) {
+      const r = await wa.enviar(a.fone, a.texto); console.log(`Aviso ${a.tipo}:`, r.ok ? 'enviado' : r.erro);
+      if (r.ok && a.depois) await a.depois();
+      await espera(6000 + Math.random() * 6000);
+    }
+  }
+  await wa.sair();
 }
 main().catch(e => { console.error(e); process.exit(1); });
