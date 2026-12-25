@@ -7,7 +7,9 @@ const E = process.env;
 const SUPA = E.SUPABASE_URL, KEY = E.SUPABASE_SERVICE_KEY;
 const RASTRO = 'https://ti5rastreamento.rastrosystem.com.br/api/v3';
 const PAINEL = E.PAINEL_URL || '';
-const CORTE = '2026-12-17'; // nada antes disso é cobrado como atraso
+const CORTE = '2026-12-17';
+// MODO: 'resumo' (07:40, só para o Filipe) | 'cobranca' (12:00, lembrete aos locatários que ainda não estão marcados como pagos)
+const MODO = (E.MODO || 'resumo').toLowerCase(); // nada antes disso é cobrado como atraso
 
 const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()); // AAAA-MM-DD
 const agoraHM = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(new Date());
@@ -81,7 +83,7 @@ async function main() {
 
   // ---------- 1) rastreador ----------
   let rast = [], erroRast = '';
-  try {
+  if (MODO !== 'cobranca') try {
     const t = await fetch(`${RASTRO}/auth/token/`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ grant_type: 'password', username: E.RASTRO_USER, password: E.RASTRO_PASS }) });
     if (!t.ok) throw new Error('login no rastreador recusado (' + t.status + ')');
     const tok = (await t.json()).access_token;
@@ -91,7 +93,7 @@ async function main() {
   } catch (e) { erroRast = String(e.message || e); }
 
   const semSinal = [];
-  for (const v of veiculos) {
+  if (MODO !== 'cobranca') for (const v of veiculos) {
     const rv = rast.find(x => String(x.placa || '').toUpperCase().replace(/[^A-Z0-9]/g, '') === v.placa);
     if (!rv) continue;
     const O = Number(rv.odometro), pos = rv.posicao || null;
@@ -132,7 +134,7 @@ async function main() {
       const f = faseDe(c, d); const base = (c.baseV || {})[d] != null ? Number(c.baseV[d]) : Number(f.semanal || 0);
       if (dd === 0) {
         hojePg.push(`• ${primeiro(c.locatario)} (${c.placa}): ${money(base - Number(f.descPont || 0))}${f.descPont ? ` (cheio ${money(base)})` : ''}`);
-        if (tel) avisos.push({ tipo: 'pagamento', placa: c.placa, fone: tel, texto: `Olá, ${nome}! Aqui é da JM Frota e Locações.\n\nLembrete: hoje (${br(d)}) vence o aluguel da ${veic} ${c.placa}.\nValor: ${money(base - Number(f.descPont || 0))}${f.descPont ? ` pagando hoje (após hoje: ${money(base)} + multa e juros)` : ''}.${pix}\n\nDepois do pagamento, mande o comprovante por aqui. Se já pagou, desconsidere.` });
+        if (tel) avisos.push({ tipo: 'pagamento', placa: c.placa, fone: tel, texto: `Bom dia, ${nome}! Lembrando que o acerto semanal deve ser feito na data de hoje.` });
       } else if (dd < 0) {
         const val = base * (1 + Number(cfg.multaPct) / 100) + base * (Number(cfg.jurosMesPct) / 100 / 30) * (-dd);
         atras.push(`• ${primeiro(c.locatario)} (${c.placa}): venc. ${br(d)}, ${-dd} dia(s), ${money(val)}`);
@@ -166,7 +168,7 @@ async function main() {
 
   // ---------- 3) mensagem ----------
   const L = [`*JM Frota — ${br(hoje)}*`];
-  if (hojePg.length) L.push('', '*Pagamentos de hoje (avisar o locatário):*', ...hojePg, 'Quando receber, marque "Pagamento em dia" no painel.');
+  if (hojePg.length) L.push('', '*Pagamentos de hoje:*', ...hojePg, 'Quem já pagou: marque "Pagamento em dia" no painel até 12:00. Às 12:00, quem não estiver marcado recebe o lembrete do acerto semanal.');
   if (atras.length) L.push('', '*Pagamentos atrasados (não marcados):*', ...atras);
   if (manut.length) L.push('', '*Manutenção:*', ...manut);
   if (semKm.length) L.push('', `*Km a calibrar (pedir foto do hodômetro):* ${semKm.join(', ')}`);
@@ -184,15 +186,18 @@ async function main() {
   if (!wa) return;
   const espera = ms => new Promise(r => setTimeout(r, ms));
   const fim4 = s => digitos(s).slice(-4);
-  for (const fone of [E.WHATS_PHONE, E.FILIPE_PHONE].filter(Boolean)) {
-    const r = await wa.enviar(fone, msg); console.log('Resumo para …' + fim4(fone) + ':', r.ok ? 'enviado' : r.erro);
-    await espera(4000 + Math.random() * 3000);
-  }
-  if (cfg.avisarLocatarios !== false) {
-    for (const a of avisos) {
-      const r = await wa.enviar(a.fone, a.texto); console.log(`Aviso ${a.tipo}:`, r.ok ? 'enviado' : r.erro);
-      if (r.ok && a.depois) await a.depois();
+  if (MODO === 'cobranca') {
+    // só o lembrete do dia do pagamento; atraso e óleo para locatários ficam desligados por enquanto
+    const lista = cfg.avisarLocatarios === false ? [] : avisos.filter(a => a.tipo === 'pagamento');
+    console.log(`Cobrança 12:00: ${lista.length} lembrete(s).`);
+    for (const a of lista) {
+      const r = await wa.enviar(a.fone, a.texto); console.log('Lembrete pagamento:', r.ok ? 'enviado' : r.erro);
       await espera(6000 + Math.random() * 6000);
+    }
+  } else {
+    for (const fone of [E.WHATS_PHONE, E.FILIPE_PHONE].filter(Boolean)) {
+      const r = await wa.enviar(fone, msg); console.log('Resumo para …' + fim4(fone) + ':', r.ok ? 'enviado' : r.erro);
+      await espera(4000 + Math.random() * 3000);
     }
   }
   await wa.sair();
