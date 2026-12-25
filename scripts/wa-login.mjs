@@ -6,8 +6,8 @@ console.log('Gerando o código de conexão... você tem uns 3 minutos para digit
 try {
   const wa = await conectar({ parear: numero, esperaMs: 240000 });
   console.log('\n✅ WhatsApp conectado e sessão salva. Pode fechar esta página.');
-  const destino = process.env.WHATS_PHONE;
-  if (destino) { const r = await wa.enviar(destino, '✅ JM Frota: WhatsApp conectado. A partir de amanhã o resumo chega aqui às 07:40.'); console.log('Mensagem de teste:', r.ok ? 'enviada' : r.erro); }
+  const destino = process.env.FILIPE_PHONE || numero;
+  if (destino) { const r = await wa.enviar(destino, '✅ JM Frota: WhatsApp conectado. Teste OK. A partir de amanhã o resumo da frota chega aqui todo dia às 07:40.'); console.log('Mensagem de teste:', r.ok ? 'enviada' : r.erro); }
   await wa.sair();
   process.exit(0);
 } catch (e) { console.error('❌', e.message || e); process.exit(1); }
