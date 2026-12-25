@@ -1,0 +1,22 @@
+name: Conectar WhatsApp (uma vez só)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  conectar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Gerar código e conectar
+        run: node scripts/wa-login.mjs
+        env:
+          SUPABASE_URL: https://acrtagftseeppiuvbqsb.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          WA_NUMERO: ${{ secrets.WA_NUMERO }}
+          WHATS_PHONE: ${{ secrets.WHATS_PHONE }}

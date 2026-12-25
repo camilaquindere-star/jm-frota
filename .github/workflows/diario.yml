@@ -13,7 +13,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
       - name: Rastreador, km e resumo no WhatsApp
         run: node scripts/diario.mjs
         env:
@@ -21,8 +22,6 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           RASTRO_USER: ${{ secrets.RASTRO_USER }}
           RASTRO_PASS: ${{ secrets.RASTRO_PASS }}
-          CALLMEBOT_KEY: ${{ secrets.CALLMEBOT_KEY }}
           WHATS_PHONE: ${{ secrets.WHATS_PHONE }}
           FILIPE_PHONE: ${{ secrets.FILIPE_PHONE }}
-          FILIPE_CALLMEBOT_KEY: ${{ secrets.FILIPE_CALLMEBOT_KEY }}
           PAINEL_URL: https://camilaquindere-star.github.io/jm-frota/
