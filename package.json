@@ -1,0 +1,9 @@
+{
+  "name": "jm-frota",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.3.1",
+    "pino": "^9.0.0"
+  }
+}
