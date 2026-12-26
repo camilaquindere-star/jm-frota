@@ -1,0 +1,22 @@
+name: Teste WhatsApp (mensagem para o Filipe)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: node scripts/wa-teste.mjs
+        env:
+          SUPABASE_URL: https://acrtagftseeppiuvbqsb.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          WA_NUMERO: ${{ secrets.WA_NUMERO }}
+          FILIPE_PHONE: ${{ secrets.FILIPE_PHONE }}
+          PAINEL_URL: https://camilaquindere-star.github.io/jm-frota/
