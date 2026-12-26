@@ -134,7 +134,7 @@ async function main() {
       const f = faseDe(c, d); const base = (c.baseV || {})[d] != null ? Number(c.baseV[d]) : Number(f.semanal || 0);
       if (dd === 0) {
         hojePg.push(`• ${primeiro(c.locatario)} (${c.placa}): ${money(base - Number(f.descPont || 0))}${f.descPont ? ` (cheio ${money(base)})` : ''}`);
-        if (tel) avisos.push({ tipo: 'pagamento', placa: c.placa, fone: tel, texto: `Bom dia, ${nome}! Lembrando que o acerto semanal deve ser feito na data de hoje.` });
+        if (tel) avisos.push({ tipo: 'pagamento', placa: c.placa, fone: tel, texto: `Opa, ${nome}, tudo certo?\nLembrando do pagamento da parcela na data de hoje, beleza?` });
       } else if (dd < 0) {
         const val = base * (1 + Number(cfg.multaPct) / 100) + base * (Number(cfg.jurosMesPct) / 100 / 30) * (-dd);
         atras.push(`• ${primeiro(c.locatario)} (${c.placa}): venc. ${br(d)}, ${-dd} dia(s), ${money(val)}`);
