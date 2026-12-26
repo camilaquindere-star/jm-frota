@@ -2,8 +2,15 @@ name: Rotina diária JM Frota
 
 on:
   schedule:
-    - cron: '40 10 * * *'   # todo dia às 07:40 de Brasília (10:40 UTC)
-  workflow_dispatch: {}      # botão "Run workflow" para rodar na hora
+    - cron: '40 10 * * *'   # 07:40 Brasília: resumo para o Filipe conferir os pagamentos
+    - cron: '0 15 * * *'    # 12:00 Brasília: lembrete do acerto para quem não está marcado como pago
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'resumo (Filipe) ou cobranca (locatários)'
+        type: choice
+        options: [resumo, cobranca]
+        default: resumo
 
 jobs:
   diario:
@@ -15,13 +22,13 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
-      - name: Rastreador, km e resumo no WhatsApp
+      - name: Rastreador, km e WhatsApp
         run: node scripts/diario.mjs
         env:
+          MODO: ${{ github.event.schedule == '0 15 * * *' && 'cobranca' || inputs.modo || 'resumo' }}
           SUPABASE_URL: https://acrtagftseeppiuvbqsb.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           RASTRO_USER: ${{ secrets.RASTRO_USER }}
           RASTRO_PASS: ${{ secrets.RASTRO_PASS }}
-          WHATS_PHONE: ${{ secrets.WHATS_PHONE }}
           FILIPE_PHONE: ${{ secrets.FILIPE_PHONE }}
           PAINEL_URL: https://camilaquindere-star.github.io/jm-frota/
