@@ -1,0 +1,26 @@
+name: Fila de WhatsApp (vistorias)
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'   # confere a fila a cada 10 minutos
+  workflow_dispatch: {}
+
+concurrency:
+  group: whatsapp
+  cancel-in-progress: false
+
+jobs:
+  fila:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: node scripts/fila.mjs
+        env:
+          SUPABASE_URL: https://acrtagftseeppiuvbqsb.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          FILIPE_PHONE: ${{ secrets.FILIPE_PHONE }}
