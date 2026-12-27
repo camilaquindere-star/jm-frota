@@ -343,6 +343,7 @@ main{margin-left:var(--side);padding:22px 26px 90px;max-width:calc(1240px + var(
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="jm-supa.js"></script>
+<script src="jm-vist.js"></script>
 <script src="app2.js"></script>
 <script>
 // ---------- utilidades ----------
@@ -543,7 +544,7 @@ function alertas(){
 const ic=(n,st)=>`<svg class="i"${st?` style="${st}"`:''}><use href="#i-${n}"/></svg>`;
 const icoT=v=>v&&v.tipo==='Carro'?'car':'moto';
 const MENU=[[null,[['geral','Controle geral','home'],['manut','Manutenções','wrench'],['pagamentos','Pagamentos','card'],['demandas','Demandas','list']]],
-  ['Mais',[['vistorias','Vistorias','camera'],['modelos','Modelos de contrato','edit'],['multas','Multas','alert'],['financeiro','DRE e lançamentos','chart']]]];
+  ['Mais',[['vistorias','Vistorias','camera'],['regvist','Registro de vistorias','camera'],['modelos','Modelos de contrato','edit'],['multas','Multas','alert'],['financeiro','DRE e lançamentos','chart']]]];
 const TABS=MENU.flatMap(g=>g[1]);
 const BNAV=[['geral','Geral','home'],['manut','Manutenção','wrench'],['pagamentos','Pagamentos','card'],['demandas','Demandas','list'],['_menu','Mais','menu']];
 const QA=[['novoContr','Criar contrato','file'],['impContr','Registrar contrato pronto','file'],['regMan','Registrar manutenção','wrench'],['kmQA','Corrigir km','gauge'],['fotos','Incluir fotos','camera'],['novaDesp','Nova despesa','down'],['novaMulta','Nova multa','alert']];
@@ -551,7 +552,7 @@ let detail=null, dashP='mes', pagSt='abertos', pagQ='', perF='todas';
 function renderTabs(){
   const atras=ativos().reduce((n,c)=>n+situacao(c).atras.length,0);
   const pend=S.tarefas.filter(t=>!t.feito).length;
-  const cnt={pagamentos:atras,vistorias:vistPend(),demandas:demAb().length,manut:ativos().filter(c=>{const v=veic(c.placa),m=v&&manut(v,c);return m&&((m.oleo&&m.oleo.falta<=0)||m.rev.falta<=0)}).length};
+  const cnt={pagamentos:atras,regvist:(window.JMRegVist?JMRegVist.pend():0),vistorias:vistPend(),demandas:demAb().length,manut:ativos().filter(c=>{const v=veic(c.placa),m=v&&manut(v,c);return m&&((m.oleo&&m.oleo.falta<=0)||m.rev.falta<=0)}).length};
   $('#menu').innerHTML=MENU.map(([g,it])=>(g?`<div class="grp">${g}</div>`:'')+it.map(([k,l,i])=>`<button class="${tab===k?'on':''}" data-tab="${k}">${ic(i)}${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('')).join('');
   $('#bnav').innerHTML=BNAV.map(([k,l,i])=>`<button class="${tab===k?'on':''}" ${k==='_menu'?'data-act="navOpen"':`data-tab="${k}"`}>${ic(i,'width:21px;height:21px')}${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`).join('');
   $('#qaMenu').innerHTML=QA.map(([a,l,i])=>`<button data-act="${a}">${ic(i)}${l}</button>`).join('');
@@ -559,7 +560,7 @@ function renderTabs(){
 function go(t){tab=t;document.body.classList.remove('nav-on');try{history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
 function render(){
   renderTabs();
-  $('#view').innerHTML=({geral:vGeral,manut:vManut,demandas:vDemandas,financeiro:vFinanceiro,veiculos:vVeiculos,contratos:vContratos,pagamentos:vPagamentos,vistorias:vVistorias,modelos:vModelos,multas:vMultas}[tab]||vGeral)();
+  $('#view').innerHTML=({geral:vGeral,manut:vManut,demandas:vDemandas,financeiro:vFinanceiro,veiculos:vVeiculos,contratos:vContratos,pagamentos:vPagamentos,vistorias:vVistorias,regvist:()=>window.JMRegVist?JMRegVist.html():'',modelos:vModelos,multas:vMultas}[tab]||vGeral)();
   if(detail&&$('#mbg').classList.contains('on')){const sc=$('#modal').scrollTop;if(detail.k==='veic'&&veic(detail.id))openVeic(detail.id);else if(detail.k==='contr'&&S.contratos.find(c=>c._id===detail.id))openContr(detail.id);$('#modal').scrollTop=sc}
 }
 const ph=(title,sub,acts,hello)=>`<div class="ph"><div>${hello?`<small>${hello}</small>`:''}<h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div>${acts?`<div class="acts">${acts}</div>`:''}</div>`;

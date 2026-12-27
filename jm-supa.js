@@ -28,15 +28,16 @@
   function telaLogin(){
     return new Promise(res=>{
       const d=document.createElement('div');d.id='jmLogin';
-      d.innerHTML=`<form class="bx" autocomplete="on"><div class="lg">JM</div><h1>JM Frota e Locações</h1><p>Entre com seu e-mail e senha.</p>
-        <label>E-mail</label><input type="email" name="email" required autocomplete="username">
+      d.innerHTML=`<form class="bx" autocomplete="on"><div class="lg">JM</div><h1>JM Frota e Locações</h1><p>Entre com seu CPF (locatário) ou e-mail.</p>
+        <label>CPF ou e-mail</label><input type="text" name="email" required autocomplete="username" inputmode="text">
         <label>Senha</label><input type="password" name="senha" required autocomplete="current-password">
         <button type="submit">Entrar</button><div class="er"></div></form>`;
       document.body.appendChild(d);
       const f=d.querySelector('form'),er=d.querySelector('.er');
       f.onsubmit=async e=>{e.preventDefault();er.textContent='Entrando…';
-        const {error}=await sb.auth.signInWithPassword({email:f.email.value.trim(),password:f.senha.value});
-        if(error){er.textContent='E-mail ou senha incorretos.';return}
+        let u=f.email.value.trim();const dg=u.replace(/\D/g,'');if(!u.includes('@')&&dg.length===11)u=dg+'@locatario.jmfrota.app';
+        const {error}=await sb.auth.signInWithPassword({email:u,password:f.senha.value});
+        if(error){er.textContent='CPF/e-mail ou senha incorretos.';return}
         d.remove();res();};
     });
   }
@@ -44,7 +45,12 @@
     if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r));
     const {data}=await sb.auth.getSession();
     if(!data.session)await telaLogin();
+    // quem entrou: Filipe/Camila (admin) ou locatário
+    let papel=null;try{const r=await sb.rpc('meu_papel');papel=r.data}catch(_){}
+    if(papel&&papel.papel==='locatario'){window.JMVist.locatario(papel);await new Promise(()=>{});}
+    if(!papel){document.body.innerHTML='<div style="min-height:100vh;background:#0A0C0B;color:#F2F5F3;font-family:Manrope,system-ui,sans-serif;display:grid;place-items:center;padding:20px;text-align:center"><div><h2>Acesso não liberado</h2><p style="color:#93A39A">Fale com o locador.</p><button id="jmS2" style="margin-top:12px;background:#22C55E;border:0;border-radius:9px;padding:10px 16px;font-weight:800;cursor:pointer">Sair</button></div></div>';document.getElementById('jmS2').onclick=async()=>{await sb.auth.signOut();location.reload()};await new Promise(()=>{});}
     botoesExtras();
+    setTimeout(()=>{try{window.JMRegVist&&JMRegVist.carregar()}catch(_){}},1500);
     return true;
   })();
 
